@@ -1,6 +1,6 @@
 {
   "name": "serapeum-api",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Serapeum API - AI orchestration service powered by Genkit",
   "type": "module",
   "main": "dist/src/index.js",
