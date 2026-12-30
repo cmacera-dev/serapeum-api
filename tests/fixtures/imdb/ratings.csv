@@ -1,0 +1,6 @@
+Const,Your Rating,Date Rated,Title,Original Title,URL,Title Type,IMDb Rating,Runtime (mins),Year,Genres,Num Votes,Release Date,Directors
+tt0000001,8,2021-03-04,"One, Two","One, Two",https://www.imdb.com/title/tt0000001,Movie,7.1,100,2001,Drama,10,2001-01-01,Someone
+tt0000002,7,2021-03-05,Some Series,Some Series,https://www.imdb.com/title/tt0000002,TV Series,7.1,50,2002,Drama,10,2002-01-01,
+tt0000003,9,2021-03-06,Some Game,Some Game,https://www.imdb.com/title/tt0000003,Video Game,7.1,,2003,Action,10,2003-01-01,
+tt0000004,6,2021-03-07,One Episode,One Episode,https://www.imdb.com/title/tt0000004,TV Episode,7.1,50,2004,Drama,10,2004-01-01,
+tt0000005,5,2021-03-08,Unknown Film,Unknown Film,https://www.imdb.com/title/tt0000005,Movie,7.1,90,2005,Drama,10,2005-01-01,
