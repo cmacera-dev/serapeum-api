@@ -1,0 +1,33 @@
+schema: spec-driven
+
+# Injected into every artifact instruction. The full constitution is openspec/project.md.
+context: |
+  Serapeum is a personal tracker of what ONE person watches, reads and plays: films, series,
+  books and games. This repo is its API; the client is a native Swift app in its own repo.
+  Anyone may fork it, but it is not offered as a service: no roles, no tenancy.
+
+  Product rules already decided in the retired Flutter client (cmacera-dev/serapeum-app, its
+  issues and its code) stand unless the owner changes them. A proposal that departs from one
+  says so and why.
+
+  Rules that more than one client must share live in this API, not in a client.
+
+  This repository is public. Never put personal library data, keys, private addresses or
+  personal file paths in it.
+
+  Artifacts, code and docs are in English. User-facing `es` copy is Castilian Spanish with "tú".
+
+  Read openspec/project.md before writing any artifact.
+
+rules:
+  proposal:
+    - State what is out of scope and which existing product rules are reused, changed or added.
+  specs:
+    - Requirements are behaviour as the owner or a client experiences it.
+    - Include failure and empty-state scenarios, not only the happy path.
+  design:
+    - Record the alternatives considered and why they lost.
+    - Say how existing endpoints and their OpenAPI contract are affected, even when they are not.
+  tasks:
+    - Hold only work that can finish before merge; deploying is not a task.
+    - Every task says how to verify it.
