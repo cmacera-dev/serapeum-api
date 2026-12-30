@@ -253,6 +253,13 @@ registry.registerComponent('securitySchemes', 'bearerAuth', {
   bearerFormat: 'JWT',
 });
 
+registry.registerComponent('securitySchemes', 'mcpKey', {
+  type: 'apiKey',
+  in: 'header',
+  name: 'x-api-key',
+  description: "The owner's key. App sessions are not accepted.",
+});
+
 // ---------------------------------------------------------------------------
 // Paths
 // ---------------------------------------------------------------------------
@@ -680,6 +687,58 @@ registry.registerPath({
     },
   },
 });
+
+const jsonObject = { schema: z.record(z.string(), z.unknown()) };
+const mcpRejections = {
+  401: {
+    description: 'Missing or wrong key',
+    content: { 'application/json': { schema: ErrorResponseSchema } },
+  },
+  429: {
+    description: 'Too many requests',
+    content: { 'application/json': { schema: ErrorResponseSchema } },
+  },
+  503: {
+    description: 'No key is configured on this server',
+    content: { 'application/json': { schema: ErrorResponseSchema } },
+  },
+};
+
+registry.registerPath({
+  method: 'post',
+  path: '/mcp',
+  summary: 'MCP server of the library',
+  description:
+    "Model Context Protocol over Streamable HTTP, without sessions. For the owner's Claude connector, not for the app. See docs/library.md.",
+  tags: ['MCP'],
+  security: [{ mcpKey: [] }],
+  request: {
+    body: { required: true, content: { 'application/json': jsonObject } },
+  },
+  responses: {
+    200: { description: 'JSON-RPC response', content: { 'application/json': jsonObject } },
+    202: { description: 'Notification accepted' },
+    ...mcpRejections,
+  },
+});
+
+for (const method of ['get', 'delete'] as const) {
+  registry.registerPath({
+    method,
+    path: '/mcp',
+    summary: 'Not supported',
+    description: 'There are no sessions, so there is no stream to open and nothing to end.',
+    tags: ['MCP'],
+    security: [{ mcpKey: [] }],
+    responses: {
+      405: {
+        description: 'Use POST',
+        content: { 'application/json': { schema: ErrorResponseSchema } },
+      },
+      ...mcpRejections,
+    },
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Generate and write the spec

@@ -6,6 +6,7 @@ import { jwtContextProvider, requireAuth } from './middleware/verifyJwt.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { validateFlowInput } from './middleware/validateFlowInput.js';
 import { expensiveLimiter, ipBackstop, userLimiter } from './middleware/rateLimit.js';
+import { mcpRoute } from './mcp/route.js';
 import { checkSupabaseHealth } from './lib/health.js';
 import { searchMedia } from './flows/catalog/searchMedia.js';
 import { searchBooks } from './flows/catalog/searchBooks.js';
@@ -32,6 +33,14 @@ export function createApp(
   // backstop. Never `true`, which would trust any spoofed header, and the default is to
   // trust nothing. See resolveTrustProxyHops in lib/env.ts.
   app.set('trust proxy', trustProxyHops);
+
+  // Ahead of everything else because it shares none of it. It has its own body limit and its
+  // own two counters: behind `ipBackstop`, wrong keys sent from one of Claude's shared
+  // addresses would use up the requests the owner makes from that same address.
+  // One route per method, so that each shows up in the OpenAPI route check.
+  app.post('/mcp', ...mcpRoute.post);
+  app.get('/mcp', ...mcpRoute.unsupported);
+  app.delete('/mcp', ...mcpRoute.unsupported);
 
   // The limit is body-parser's own default, written down. It is the ceiling on every
   // request this API accepts — the one that bounds a 100 KB `/feedback` comment and a

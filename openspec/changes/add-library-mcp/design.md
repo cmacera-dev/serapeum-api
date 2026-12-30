@@ -115,7 +115,7 @@ Claude's custom connectors accept a fixed request header. The owner keeps a rand
 
 A hash that is not 64 hexadecimal characters counts as not configured.
 
-Order: the existing per-address limiter, then the key, then the handler. Rejected keys are counted by address. Accepted requests are counted in one bucket of their own, because Claude's addresses are shared with other people's connectors. As with the existing limiters, counts live in each instance's memory: they slow abuse down and are not an exact quota. The 256-bit key is what keeps others out.
+Order: the key, then the handler. The route is mounted ahead of the existing per-address limiter, since behind it wrong keys from a shared address would use up the owner's requests. Rejected keys are counted by address. Accepted requests are counted in one bucket of their own, because Claude's addresses are shared with other people's connectors. As with the existing limiters, counts live in each instance's memory: they slow abuse down and are not an exact quota. The 256-bit key is what keeps others out.
 
 *OAuth* was rejected for now: it means running an authorisation flow for one person. Replacing the key means changing one variable and the connector.
 

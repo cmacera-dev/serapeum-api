@@ -40,7 +40,13 @@ src/
 │
 ├── schemas/             # Thin re-exports from @serapeum/shared-schemas
 │
-├── tools/               # External API wrappers (TMDB, Books, IGDB, Tavily)
+├── catalogue/           # TMDB, IGDB and Google Books requests, free of Genkit tools
+│
+├── library/             # The owner's library: rules, storage, scores, IMDb import, export
+│
+├── mcp/                 # The library as MCP tools (/mcp)
+│
+├── tools/               # Genkit tools over the catalogues, and Tavily
 │
 ├── evals/               # Genkit eval metrics and runners
 │
@@ -115,7 +121,7 @@ Ollama (local) pre-registers all available models from `/api/tags` at startup so
 
 ### 3.4 🔐 Authentication Pattern
 
-All endpoints are protected by a **Supabase JWT contextProvider** (`src/middleware/verifyJwt.ts`).
+All endpoints but `/health` and `/mcp` are protected by a **Supabase JWT contextProvider** (`src/middleware/verifyJwt.ts`).
 
 ```
 Request
@@ -159,6 +165,23 @@ User query → routerPrompt → extractorPrompt → [catalog tools] → synthesi
 
 - **Storage Engine:** **Supabase** provides persistence via PostgreSQL.
 - **Connection Variables:** `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, injected at runtime.
+- **Tables:** `query_cache` (see `src/lib/queryCache.ts`) and `library_items`. Both are reached over REST with the service key; row-level security closes them to everybody else.
+
+---
+
+### 3.8 📚 Library and MCP
+
+```
+Claude ──▶ /mcp ──▶ src/mcp ──▶ src/library ──▶ src/catalogue ──▶ TMDB / IGDB / Google Books
+                                     └────────▶ library_items (Supabase)
+```
+
+- `src/library/library.ts` owns every rule: identity, ratings from 1 to 10 with one decimal, one review per item, and explicit confirmation before losing owner data. `src/mcp` only describes the actions to Claude, and any other client goes through the same module.
+- Neither the library nor what it imports loads `src/lib/ai.ts`, so it needs no AI model.
+- Each write is a single conditional statement whose guard travels in its filter, so nothing is half applied and concurrent changes are reported instead of overwritten.
+- Catalogue scores are brought to 0–10 here. The older endpoints still return each source's own scale.
+- `/mcp` is stateless. Its key check and its two request counters are in `requireMcpKey` and `rateLimit.ts`, apart from the app's.
+- Import, export and restore run on the owner's machine: see [docs/library.md](./docs/library.md).
 
 ---
 
@@ -190,6 +213,8 @@ User query → routerPrompt → extractorPrompt → [catalog tools] → synthesi
 | `IGDB_CLIENT_ID` | IGDB game search (client ID) | Yes (for searchGames) |
 | `IGDB_CLIENT_SECRET` | IGDB game search (client secret) | Yes (for searchGames) |
 | `TAVILY_API_KEY` | Tavily web search | Yes (for orchestratorFlow) |
+| `MCP_API_KEY_SHA256` | SHA-256 of the owner's MCP key | Yes (for /mcp) |
+| `LIBRARY_LANGUAGE` | Language of saved titles | No (default: en) |
 | `DEBUG` | Verbose AI setup logging | No |
 
 ---
