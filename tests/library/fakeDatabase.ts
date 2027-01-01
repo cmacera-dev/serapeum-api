@@ -48,7 +48,8 @@ function matches(row: Row, column: string, filter: string): boolean {
         .map((item) => item.replace(/^"|"$/g, ''))
         .includes(String(value));
     case 'imatch':
-      return new RegExp(operand, 'i').test(String(value));
+      // The library escapes everything, so its patterns always stand for literal text.
+      return String(value).toLowerCase().includes(operand.replace(/\\(.)/gs, '$1').toLowerCase());
     default:
       throw new Error(`The fake database has no operator ${operator}`);
   }
