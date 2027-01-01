@@ -16,6 +16,7 @@ export default defineConfig({
       exclude: [
         'node_modules/',
         'dist/',
+        'tests/**',
         '**/*.test.ts',
         '**/*.spec.ts',
         '**/types.ts',
@@ -41,7 +42,8 @@ export default defineConfig({
       },
     },
     include: ['tests/**/*.test.ts'],
-    exclude: ['node_modules', 'dist'],
+    // `tests/db` needs a real database: `npm run test:db`.
+    exclude: ['node_modules', 'dist', 'tests/db/**'],
     setupFiles: ['./tests/setup-genkit.ts'],
     pool: 'threads',
     isolate: true,

@@ -20,6 +20,7 @@ npm run typecheck          # tsc --noEmit (src/ only)
 npm run lint               # eslint src/
 npm run test:run           # vitest + coverage; thresholds enforced, HTML report in coverage/
 npm run test:e2e:flow-input # tsx harness: input-schema rejections answer 4xx (not collected by vitest)
+npm run test:db            # migrations + library against a disposable local Supabase (Docker; not in CI)
 npm run build              # tsc + copy locales → dist/
 ```
 
@@ -32,7 +33,10 @@ src/
   flows/
     agent/          # orchestratorFlow.ts, findBestMatch.ts
     catalog/        # searchAll, searchMedia, searchGames, searchBooks, searchWeb
-  tools/            # TMDB, IGDB, Google Books, Tavily wrappers
+  catalogue/        # TMDB, IGDB, Google Books requests; must not import lib/ai.ts
+  library/          # the owner's library: rules, storage, IMDb import, export
+  mcp/              # the library as MCP tools (/mcp)
+  tools/            # Genkit tools over catalogue/, and Tavily
   schemas/          # Thin re-exports from @serapeum/shared-schemas
   middleware/       # JWT verification (Supabase)
   lib/              # ai.ts, aiConfig.ts, auth.ts, retry, types
@@ -44,6 +48,8 @@ packages/
 tests/
   unit/             # Unit tests
   integration/      # Integration tests
+  library/          # scenarios and stand-ins shared by unit/library and db
+  db/               # needs a real database: npm run test:db
 .genkit/
   datasets/         # Eval datasets (JSON) and index
 ```
@@ -214,6 +220,11 @@ layers in [src/middleware/rateLimit.ts](src/middleware/rateLimit.ts):
 | `ipBackstop` | address subnet | yes | 600 / 15 min |
 | `userLimiter` | JWT `sub` | yes | 200 / 15 min |
 | `expensiveLimiter` | JWT `sub` | yes | 30 / 5 min |
+| `mcpLimiter` | one bucket | yes | 300 / 15 min |
+| `mcpRejectedLimiter` | address subnet | only rejected keys | 30 / 15 min |
+
+`/mcp` is mounted ahead of `ipBackstop`, so only the last two count it: Claude's addresses are
+shared, and wrong keys sent from one of them must not use up the owner's requests.
 
 `expensiveLimiter` guards `/orchestratorFlow`, `/searchAll` and `/searchWeb` — the calls
 that hit a model or fan out across several catalogs.
@@ -391,6 +402,19 @@ Status codes: `200` ok / `503` Supabase unreachable or 5xx / `500` env vars miss
 
 ---
 
+## Library
+
+`src/library/library.ts` holds every rule and `/mcp` is an adapter over it; usage is in
+[docs/library.md](docs/library.md) and the behaviour in `openspec/`.
+
+`npm run test:db` starts a separate Supabase (`serapeum-local`, ports 5632x), applies the
+migrations from scratch, runs `tests/db` and removes it. The tests set their own address and key,
+so they never read `.env`. The scenarios in `tests/library/libraryScenarios.ts` also run in the
+ordinary suite against an in-memory stand-in for PostgREST: run `test:db` after changing a
+migration, `store.ts` or that stand-in, because only the real database proves the likeness.
+
+---
+
 ## Releases
 
 Production deploys are **manual and tag-driven**. Pushing to `main` does not deploy — only pushing a `vX.Y.Z` tag does.
@@ -476,21 +500,3 @@ Datasets:
 - `router-cases` — 49 cases covering all 4 intents and multilingual inputs. Use with `npm run eval:compare -- --dataset router-cases --actions routerPrompt`.
 - `extractor-cases` — 22 cases. Use with `npm run eval:compare -- --dataset extractor-cases --actions extractorPrompt`.
 - `synthesizer-cases` — 13 cases (factual queries, franchise questions, multilingual). Evaluate via Genkit UI (no CLI scorer — free-form text).
-
----
-
-## Linear
-
-**Project:** Serapeum API
-
-> Note: local commits must not include `[DEV-XX]` prefix — commitlint rejects it.
-
-### Closing a feature
-
-After merging:
-```bash
-# From main repo root (not inside a worktree)
-git checkout main && git pull
-git worktree remove .claude/worktrees/<branch>   # if a worktree was used
-git branch -D <branch>
-```

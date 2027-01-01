@@ -50,4 +50,11 @@ temp/
 .npm-cache/
 .vitest_tmp/
 supabase/.temp/
+supabase/.branches/
+
+# Personal library data: IMDb exports and library exports
+*.csv
+!tests/fixtures/**/*.csv
+*serapeum-library*.json
+*.partial
 .vercel

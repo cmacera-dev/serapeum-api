@@ -91,6 +91,9 @@ Runs **standalone** as a portable Node service (see [Quick Start](#-quick-start)
 | `format:check` | Prettier check (used by CI) |
 | `test:run` | Vitest single run with coverage; thresholds enforced (used by CI) |
 | `test` | Vitest watch mode |
+| `test:db` | Migrations and library against a disposable local Supabase (needs Docker) |
+| `library:import` | Import IMDb ratings and watchlist — see [docs/library.md](./docs/library.md) |
+| `library:export` | Write the whole library to a JSON file, which is its backup |
 | `generate:openapi` | Regenerate `docs/openapi.yaml` from Zod schemas |
 | `sync:flutter` | Sync OpenAPI spec to Flutter app repo |
 
@@ -119,6 +122,7 @@ npm run generate:openapi
 | `POST /getTvDetail` | Full TV show details (seasons, cast, providers) |
 | `POST /orchestratorFlow` | AI natural language orchestrator |
 | `POST /feedback` | Submit thumbs-up / thumbs-down feedback for a previous orchestrator response |
+| `POST /mcp` | MCP server through which Claude manages the owner's library |
 
 ---
 
@@ -136,7 +140,10 @@ src/
 │   ├── catalog/         # searchMedia, searchBooks, searchGames, searchAll, searchWeb, getMovieDetail, getTvDetail
 │   └── agent/           # orchestratorFlow, findBestMatch
 ├── schemas/             # Thin re-exports from @serapeum/shared-schemas
-├── tools/               # External API integrations (TMDB, Books, IGDB, Tavily)
+├── catalogue/           # TMDB, IGDB and Google Books requests, free of Genkit tools
+├── library/             # The owner's library: rules, storage, IMDb import, export
+├── mcp/                 # The library as MCP tools, at /mcp
+├── tools/               # Genkit tools over the catalogues, and Tavily
 ├── evals/               # Genkit eval metrics and runners
 ├── lib/                 # Shared infrastructure (ai.ts, aiConfig.ts, auth.ts)
 ├── middleware/           # verifyJwt.ts — Supabase JWT contextProvider
@@ -165,7 +172,8 @@ The API supports four AI providers, selectable via `AI_PROVIDER`:
 
 ## 🔐 Authentication
 
-All endpoints require a valid **Supabase JWT** in the `Authorization` header:
+All endpoints but `/health` and `/mcp` require a valid **Supabase JWT** in the `Authorization` header.
+`/mcp` takes the owner's key in `x-api-key` instead: see [docs/library.md](./docs/library.md).
 
 ```http
 Authorization: Bearer <supabase_access_token>
@@ -201,6 +209,8 @@ For a quick standalone test (sign a token + call an endpoint directly), see step
 | `IGDB_CLIENT_ID` | IGDB client ID | Yes (for searchGames) |
 | `IGDB_CLIENT_SECRET` | IGDB client secret | Yes (for searchGames) |
 | `TAVILY_API_KEY` | Tavily API key | Yes (for orchestratorFlow) |
+| `MCP_API_KEY_SHA256` | SHA-256 of the key Claude sends to `/mcp` | Yes (for /mcp, closed without it) |
+| `LIBRARY_LANGUAGE` | Language of saved titles, such as `es-ES` | No (default: en) |
 | `DEBUG` | Verbose AI setup logging | No |
 
 ---
@@ -236,6 +246,7 @@ on any PR that touches it, which is what stops it drifting out of working order.
 ## 📚 Documentation
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — Technical blueprint and architectural patterns
+- [docs/library.md](./docs/library.md) — The library: connecting Claude, IMDb import, backup and restore
 - [RULES.md](./RULES.md) — Coding standards, CI rules, and Git workflow
 - [AGENTS.md](./AGENTS.md) — AI agent operational manifest
 - [SECURITY.md](./SECURITY.md) — How to report a vulnerability privately

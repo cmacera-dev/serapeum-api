@@ -104,3 +104,26 @@ export const expensiveLimiter = rateLimit({
   limit: numberFromEnv('RATE_LIMIT_EXPENSIVE_MAX', 30),
   keyGenerator: subjectKey,
 });
+
+const mcpWindow = minutes(numberFromEnv('RATE_LIMIT_MCP_WINDOW_MINUTES', 15));
+
+/**
+ * Budget for `/mcp` requests that carry the owner's key.
+ *
+ * One bucket whatever the address: they come from Claude's servers, whose addresses are
+ * shared with everybody else's connectors.
+ */
+export const mcpLimiter = rateLimit({
+  ...shared,
+  windowMs: mcpWindow,
+  limit: numberFromEnv('RATE_LIMIT_MCP_MAX', 300),
+  keyGenerator: (): string => 'owner',
+});
+
+/** Budget for `/mcp` requests that are about to be rejected, by address. */
+export const mcpRejectedLimiter = rateLimit({
+  ...shared,
+  windowMs: mcpWindow,
+  limit: numberFromEnv('RATE_LIMIT_MCP_REJECTED_MAX', 30),
+  keyGenerator: (req: Request): string => ipKeyGenerator(req.ip ?? ''),
+});

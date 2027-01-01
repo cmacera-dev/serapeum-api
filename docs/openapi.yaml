@@ -15,6 +15,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    mcpKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: The owner's key. App sessions are not accepted.
   schemas:
     Book:
       type: object
@@ -1269,4 +1274,112 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+  /mcp:
+    post:
+      summary: MCP server of the library
+      description: Model Context Protocol over Streamable HTTP, without sessions. For
+        the owner's Claude connector, not for the app. See docs/library.md.
+      tags:
+        - MCP
+      security:
+        - mcpKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        "200":
+          description: JSON-RPC response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "202":
+          description: Notification accepted
+        "401":
+          description: Missing or wrong key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: No key is configured on this server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      summary: Not supported
+      description: There are no sessions, so there is no stream to open and nothing to end.
+      tags:
+        - MCP
+      security:
+        - mcpKey: []
+      responses:
+        "401":
+          description: Missing or wrong key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "405":
+          description: Use POST
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: No key is configured on this server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Not supported
+      description: There are no sessions, so there is no stream to open and nothing to end.
+      tags:
+        - MCP
+      security:
+        - mcpKey: []
+      responses:
+        "401":
+          description: Missing or wrong key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "405":
+          description: Use POST
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: No key is configured on this server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 webhooks: {}
